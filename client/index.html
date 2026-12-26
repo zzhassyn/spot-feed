@@ -9,33 +9,60 @@
 <body>
   <header class="header">
     <div class="container header-inner">
-      <div>
-        <h1>SpotFeed</h1>
+      <div class="brand">
+        <div class="brand-row">
+          <h1>SpotFeed</h1>
+          <span class="live-pill">Live Feed</span>
+        </div>
         <p class="subtitle">Local discounts, promo codes, events, and announcements</p>
       </div>
       <form id="lookup-form" class="lookup-form" novalidate>
         <input id="lookup-id" type="text" placeholder="Lookup by ID (e.g. 1, 999, abc)">
-        <button type="submit" class="btn btn-secondary">Lookup</button>
+        <button type="submit" id="lookup-btn" class="btn btn-secondary">Lookup</button>
       </form>
     </div>
   </header>
 
   <main class="container">
-    <div id="status-banner" class="banner hidden" role="alert"></div>
+    <div id="status-banner" class="banner hidden" role="alert">
+      <div class="banner-body">
+        <span id="banner-code" class="banner-code"></span>
+        <span id="banner-text"></span>
+      </div>
+      <button type="button" id="banner-close" class="banner-close" aria-label="Dismiss">&times;</button>
+    </div>
 
     <section id="lookup-result" class="lookup-result hidden"></section>
+
+    <section class="channel-bar">
+      <div id="type-tabs" class="tabs" role="tablist" aria-label="Deal types">
+        <button type="button" class="tab active" data-type="" role="tab" aria-selected="true">All</button>
+        <button type="button" class="tab" data-type="discount" role="tab" aria-selected="false">Discounts</button>
+        <button type="button" class="tab" data-type="promo" role="tab" aria-selected="false">Promos</button>
+        <button type="button" class="tab" data-type="event" role="tab" aria-selected="false">Events</button>
+        <button type="button" class="tab" data-type="news" role="tab" aria-selected="false">News</button>
+      </div>
+
+      <div class="stats-row" aria-label="Feed summary">
+        <div class="stat-chip">
+          <span class="stat-label">Showing</span>
+          <strong id="stat-total">0</strong>
+        </div>
+        <div class="stat-chip">
+          <span class="stat-label">Active</span>
+          <strong id="stat-active">0</strong>
+        </div>
+        <div class="stat-chip">
+          <span class="stat-label">Promos</span>
+          <strong id="stat-promos">0</strong>
+        </div>
+      </div>
+    </section>
 
     <section class="panel filters-panel">
       <form id="filter-form" class="filters-grid" novalidate>
         <input id="filter-search" type="text" placeholder="Search title, organizer, description...">
-        <select id="filter-type">
-          <option value="">All types</option>
-          <option value="discount">Discount</option>
-          <option value="promo">Promo</option>
-          <option value="event">Event</option>
-          <option value="news">News</option>
-        </select>
-        <select id="filter-category">
+        <select id="filter-category" aria-label="Category filter">
           <option value="">All categories</option>
           <option value="food">Food</option>
           <option value="tech">Tech</option>
@@ -43,7 +70,7 @@
           <option value="entertainment">Entertainment</option>
           <option value="other">Other</option>
         </select>
-        <select id="filter-active">
+        <select id="filter-active" aria-label="Status filter">
           <option value="">All statuses</option>
           <option value="true">Active only</option>
           <option value="false">Inactive only</option>
@@ -65,8 +92,11 @@
         <div id="deals-list" class="deals-grid"></div>
       </section>
 
-      <aside class="panel form-panel">
-        <h2 id="form-heading">New Deal</h2>
+      <aside id="form-panel" class="panel form-panel">
+        <div class="form-head">
+          <h2 id="form-heading">New Deal</h2>
+          <span id="form-mode-badge" class="mode-badge hidden">Editing</span>
+        </div>
         <form id="deal-form" class="deal-form" novalidate>
           <label>
             <span>Title</span>
@@ -107,9 +137,9 @@
               <input id="field-discount" name="discountPercent" type="text" value="0" placeholder="0-100">
             </label>
 
-            <label>
-              <span>Promo code</span>
-              <input id="field-promo" name="promoCode" type="text" placeholder="Required for promo">
+            <label id="promo-field-label">
+              <span id="promo-label-text">Promo code</span>
+              <input id="field-promo" name="promoCode" type="text" placeholder="Optional">
             </label>
           </div>
 
