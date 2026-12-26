@@ -3,109 +3,103 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SpotFeed — Deals, Promos &amp; Local Events</title>
+  <title>SpotFeed — Local Deals, Promos &amp; Dispatches</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Instrument+Sans:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-  <header class="header">
-    <div class="container header-inner">
-      <div class="brand">
-        <div class="brand-row">
+  <header class="masthead">
+    <div class="container">
+      <div class="masthead-top">
+        <div class="masthead-brand">
           <h1>SpotFeed</h1>
-          <span class="live-pill">Live Feed</span>
+          <p class="tagline">Local discounts, promo codes, events, and city dispatches</p>
         </div>
-        <p class="subtitle">Local discounts, promo codes, events, and announcements</p>
+        <div class="masthead-right">
+          <div class="edition-stats" aria-label="Feed summary">
+            <span><strong id="stat-total">0</strong> showing</span>
+            <span class="sep" aria-hidden="true">/</span>
+            <span><strong id="stat-active">0</strong> active</span>
+            <span class="sep" aria-hidden="true">/</span>
+            <span><strong id="stat-promos">0</strong> promos</span>
+          </div>
+          <form id="lookup-form" class="lookup-form" novalidate>
+            <label class="sr-only" for="lookup-id">Lookup deal by ID</label>
+            <input id="lookup-id" type="text" placeholder="Lookup ID (1, 999, abc)">
+            <button type="submit" id="lookup-btn" class="btn btn-ink">Find</button>
+          </form>
+        </div>
       </div>
-      <form id="lookup-form" class="lookup-form" novalidate>
-        <input id="lookup-id" type="text" placeholder="Lookup by ID (e.g. 1, 999, abc)">
-        <button type="submit" id="lookup-btn" class="btn btn-secondary">Lookup</button>
-      </form>
+
+      <div class="controls-bar">
+        <nav id="type-tabs" class="tabs" role="tablist" aria-label="Deal types">
+          <button type="button" class="tab active" data-type="" role="tab" aria-selected="true">All</button>
+          <button type="button" class="tab" data-type="discount" role="tab" aria-selected="false">Discounts</button>
+          <button type="button" class="tab" data-type="promo" role="tab" aria-selected="false">Promos</button>
+          <button type="button" class="tab" data-type="event" role="tab" aria-selected="false">Events</button>
+          <button type="button" class="tab" data-type="news" role="tab" aria-selected="false">News</button>
+        </nav>
+
+        <form id="filter-form" class="filters-inline" novalidate>
+          <input id="filter-search" class="input-search" type="text" placeholder="Search wire..." aria-label="Search deals">
+          <select id="filter-category" aria-label="Category filter">
+            <option value="">All categories</option>
+            <option value="food">Food</option>
+            <option value="tech">Tech</option>
+            <option value="fashion">Fashion</option>
+            <option value="entertainment">Entertainment</option>
+            <option value="other">Other</option>
+          </select>
+          <select id="filter-active" aria-label="Status filter">
+            <option value="">All statuses</option>
+            <option value="true">Active only</option>
+            <option value="false">Paused only</option>
+          </select>
+          <input id="filter-limit" class="input-limit" type="text" placeholder="Limit" aria-label="Result limit">
+          <button type="submit" class="btn btn-outline">Apply</button>
+          <button type="button" id="filter-reset" class="btn btn-text">Reset</button>
+        </form>
+      </div>
     </div>
   </header>
 
-  <main class="container">
+  <main class="container workspace">
     <div id="status-banner" class="banner hidden" role="alert">
       <div class="banner-body">
         <span id="banner-code" class="banner-code"></span>
         <span id="banner-text"></span>
       </div>
-      <button type="button" id="banner-close" class="banner-close" aria-label="Dismiss">&times;</button>
+      <button type="button" id="banner-close" class="btn btn-text">Dismiss</button>
     </div>
 
-    <section id="lookup-result" class="lookup-result hidden"></section>
+    <section id="lookup-result" class="lookup-result hidden" aria-live="polite"></section>
 
-    <section class="channel-bar">
-      <div id="type-tabs" class="tabs" role="tablist" aria-label="Deal types">
-        <button type="button" class="tab active" data-type="" role="tab" aria-selected="true">All</button>
-        <button type="button" class="tab" data-type="discount" role="tab" aria-selected="false">Discounts</button>
-        <button type="button" class="tab" data-type="promo" role="tab" aria-selected="false">Promos</button>
-        <button type="button" class="tab" data-type="event" role="tab" aria-selected="false">Events</button>
-        <button type="button" class="tab" data-type="news" role="tab" aria-selected="false">News</button>
-      </div>
-
-      <div class="stats-row" aria-label="Feed summary">
-        <div class="stat-chip">
-          <span class="stat-label">Showing</span>
-          <strong id="stat-total">0</strong>
+    <div class="editorial-grid">
+      <section class="wire-column" aria-label="Deals feed">
+        <div class="column-head">
+          <h2>Latest Wire</h2>
+          <span id="deals-count" class="mono-meta">0 entries</span>
         </div>
-        <div class="stat-chip">
-          <span class="stat-label">Active</span>
-          <strong id="stat-active">0</strong>
-        </div>
-        <div class="stat-chip">
-          <span class="stat-label">Promos</span>
-          <strong id="stat-promos">0</strong>
-        </div>
-      </div>
-    </section>
-
-    <section class="panel filters-panel">
-      <form id="filter-form" class="filters-grid" novalidate>
-        <input id="filter-search" type="text" placeholder="Search title, organizer, description...">
-        <select id="filter-category" aria-label="Category filter">
-          <option value="">All categories</option>
-          <option value="food">Food</option>
-          <option value="tech">Tech</option>
-          <option value="fashion">Fashion</option>
-          <option value="entertainment">Entertainment</option>
-          <option value="other">Other</option>
-        </select>
-        <select id="filter-active" aria-label="Status filter">
-          <option value="">All statuses</option>
-          <option value="true">Active only</option>
-          <option value="false">Inactive only</option>
-        </select>
-        <input id="filter-limit" type="text" placeholder="Limit">
-        <div class="filter-actions">
-          <button type="submit" class="btn btn-primary">Filter</button>
-          <button type="button" id="filter-reset" class="btn btn-ghost">Reset</button>
-        </div>
-      </form>
-    </section>
-
-    <div class="layout">
-      <section class="feed-section">
-        <div class="section-head">
-          <h2>Feed</h2>
-          <span id="deals-count" class="count-label">0 deals</span>
-        </div>
-        <div id="deals-list" class="deals-grid"></div>
+        <div id="deals-list" class="wire-list"></div>
       </section>
 
-      <aside id="form-panel" class="panel form-panel">
-        <div class="form-head">
-          <h2 id="form-heading">New Deal</h2>
-          <span id="form-mode-badge" class="mode-badge hidden">Editing</span>
+      <aside id="form-panel" class="composer-column">
+        <div class="composer-head">
+          <h2 id="form-heading">Submit Dispatch</h2>
+          <span id="form-mode-badge" class="mode-tag hidden">EDIT MODE</span>
         </div>
-        <form id="deal-form" class="deal-form" novalidate>
-          <label>
-            <span>Title</span>
+
+        <form id="deal-form" class="composer-form" novalidate>
+          <label class="field">
+            <span class="field-label">Headline</span>
             <input id="field-title" name="title" type="text" placeholder="Morning Coffee 30% Off">
           </label>
 
-          <div class="field-row">
-            <label>
-              <span>Type</span>
+          <div class="field-pair">
+            <label class="field">
+              <span class="field-label">Type</span>
               <select id="field-type" name="type">
                 <option value="discount">discount</option>
                 <option value="promo">promo</option>
@@ -114,8 +108,8 @@
               </select>
             </label>
 
-            <label>
-              <span>Category</span>
+            <label class="field">
+              <span class="field-label">Category</span>
               <select id="field-category" name="category">
                 <option value="food">food</option>
                 <option value="tech">tech</option>
@@ -126,36 +120,36 @@
             </label>
           </div>
 
-          <label>
-            <span>Organizer</span>
+          <label class="field">
+            <span class="field-label">Organizer</span>
             <input id="field-organizer" name="organizer" type="text" placeholder="Brew House">
           </label>
 
-          <div class="field-row">
-            <label>
-              <span>Discount (%)</span>
+          <div class="field-pair">
+            <label class="field">
+              <span class="field-label">Discount (%)</span>
               <input id="field-discount" name="discountPercent" type="text" value="0" placeholder="0-100">
             </label>
 
-            <label id="promo-field-label">
-              <span id="promo-label-text">Promo code</span>
+            <label id="promo-field-label" class="field">
+              <span id="promo-label-text" class="field-label">Promo code</span>
               <input id="field-promo" name="promoCode" type="text" placeholder="Optional">
             </label>
           </div>
 
-          <label>
-            <span>Description</span>
-            <textarea id="field-description" name="description" rows="3" placeholder="Short details about the offer"></textarea>
+          <label class="field">
+            <span class="field-label">Summary</span>
+            <textarea id="field-description" name="description" rows="3" placeholder="Key terms, timing, or location details"></textarea>
           </label>
 
-          <div class="field-row">
-            <label>
-              <span>Expires at</span>
+          <div class="field-pair">
+            <label class="field">
+              <span class="field-label">Expires</span>
               <input id="field-expires" name="expiresAt" type="date">
             </label>
 
-            <label>
-              <span>Source</span>
+            <label class="field">
+              <span class="field-label">Source</span>
               <select id="field-source" name="sourceType">
                 <option value="community">community</option>
                 <option value="partner">partner</option>
@@ -163,20 +157,20 @@
             </label>
           </div>
 
-          <div class="checkbox-row">
-            <label class="checkbox-label">
+          <div class="toggle-group">
+            <label class="check-item">
               <input id="field-active" name="isActive" type="checkbox" checked>
               <span>Active</span>
             </label>
-            <label class="checkbox-label">
+            <label class="check-item">
               <input id="field-verified" name="verified" type="checkbox">
               <span>Verified</span>
             </label>
           </div>
 
-          <div class="form-actions">
-            <button type="submit" id="submit-btn" class="btn btn-primary">Publish Deal</button>
-            <button type="button" id="cancel-edit-btn" class="btn btn-ghost hidden">Cancel</button>
+          <div class="composer-actions">
+            <button type="submit" id="submit-btn" class="btn btn-accent">Publish Dispatch</button>
+            <button type="button" id="cancel-edit-btn" class="btn btn-outline hidden">Cancel</button>
           </div>
         </form>
       </aside>

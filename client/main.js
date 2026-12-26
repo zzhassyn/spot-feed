@@ -74,6 +74,14 @@ function escapeHtml(value) {
     .replaceAll("'", '&#39;');
 }
 
+function formatDateShort(isoString) {
+  const date = new Date(isoString);
+  if (Number.isNaN(date.getTime())) {
+    return '';
+  }
+  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}
+
 function formatExpiry(expiresAt) {
   if (!expiresAt) {
     return { text: '', className: '', isExpired: false };
@@ -89,67 +97,76 @@ function formatExpiry(expiresAt) {
   const diffDays = Math.round((target - today) / 86400000);
 
   if (diffDays < 0) {
-    return { text: `Expired (${escapeHtml(expiresAt)})`, className: 'expiry-expired', isExpired: true };
+    return { text: `Expired ${escapeHtml(expiresAt)}`, className: 'expiry-expired', isExpired: true };
   }
   if (diffDays === 0) {
     return { text: 'Expires today', className: 'expiry-soon', isExpired: false };
   }
   if (diffDays <= 7) {
-    return { text: `Expires in ${diffDays} ${diffDays === 1 ? 'day' : 'days'}`, className: 'expiry-soon', isExpired: false };
+    return { text: `Expires in ${diffDays}d`, className: 'expiry-soon', isExpired: false };
   }
 
-  return { text: `Expires ${escapeHtml(expiresAt)}`, className: '', isExpired: false };
+  return { text: `Ends ${escapeHtml(expiresAt)}`, className: '', isExpired: false };
 }
 
-function buildCardHtml(deal) {
+function buildEntryHtml(deal) {
   const expiry = formatExpiry(deal.expiresAt);
-  const discountTag = deal.discountPercent > 0
-    ? `<span class="discount-tag">-${deal.discountPercent}%</span>`
-    : '';
+  const idLabel = `#${String(deal.id).padStart(2, '0')}`;
+  const addedText = formatDateShort(deal.createdAt);
+
+  const kickerParts = [
+    `<span class="kicker-type kicker-type-${escapeHtml(deal.type)}">${escapeHtml(deal.type)}</span>`,
+    `<span>${escapeHtml(deal.category)}</span>`,
+    `<span>${escapeHtml(deal.organizer)}</span>`,
+    `<span>${escapeHtml(deal.sourceType)}</span>`,
+  ];
+
+  if (deal.verified) {
+    kickerParts.push('<span class="kicker-verified">verified</span>');
+  }
+  if (!deal.isActive) {
+    kickerParts.push('<span class="kicker-muted">paused</span>');
+  }
+  if (expiry.isExpired) {
+    kickerParts.push('<span class="kicker-flag">expired</span>');
+  }
+
+  const discountHtml = deal.discountPercent > 0
+    ? `<div class="discount-figure"><span class="discount-num">${deal.discountPercent}%</span><span class="discount-sub">off</span></div>`
+    : '<div></div>';
+
   const promoHtml = deal.promoCode
-    ? `<button type="button" class="promo-copy-btn" data-action="copy-promo" data-code="${escapeHtml(deal.promoCode)}"><span>${escapeHtml(deal.promoCode)}</span><span class="promo-copy-hint">Copy</span></button>`
+    ? `<button type="button" class="promo-stub" data-action="copy-promo" data-code="${escapeHtml(deal.promoCode)}"><span>${escapeHtml(deal.promoCode)}</span><span class="promo-stub-hint">Copy</span></button>`
     : '';
+
   const expiryHtml = expiry.text
     ? `<span class="${expiry.className}">${expiry.text}</span>`
     : '';
-  const verifiedBadge = deal.verified ? '<span class="badge badge-verified">verified</span>' : '';
-  const inactiveBadge = deal.isActive ? '' : '<span class="badge badge-inactive">inactive</span>';
-  const expiredBadge = expiry.isExpired ? '<span class="badge badge-expired">expired</span>' : '';
-  const toggleLabel = deal.isActive ? 'Pause' : 'Activate';
-  const isConfirmingDelete = pendingDeleteId === deal.id;
-  const deleteBtnClass = isConfirmingDelete ? 'btn btn-danger-confirm btn-sm' : 'btn btn-danger btn-sm';
-  const deleteBtnText = isConfirmingDelete ? 'Confirm?' : 'Delete';
 
-  const detailsParts = [promoHtml, expiryHtml].filter(Boolean);
-  const detailsHtml = detailsParts.length > 0
-    ? `<div class="card-details">${detailsParts.join('')}</div>`
-    : '';
+  const toggleLabel = deal.isActive ? 'Pause' : 'Activate';
+  const isConfirming = pendingDeleteId === deal.id;
+  const deleteClass = isConfirming ? 'action-link action-link-confirm' : 'action-link action-link-danger';
+  const deleteText = isConfirming ? 'Confirm?' : 'Delete';
 
   return `
-    <article class="card card-type-${escapeHtml(deal.type)} ${deal.isActive ? '' : 'inactive'}">
-      <div class="card-top">
-        <div class="card-heading">
-          <h3 class="card-title">${escapeHtml(deal.title)}</h3>
-          <p class="card-meta">#${deal.id} &middot; ${escapeHtml(deal.organizer)} &middot; ${escapeHtml(deal.category)} &middot; ${escapeHtml(deal.sourceType)}</p>
-        </div>
-        <div class="card-right">
-          ${discountTag}
-          <div class="badges">
-            <span class="badge badge-${escapeHtml(deal.type)}">${escapeHtml(deal.type)}</span>
-            ${verifiedBadge}
-            ${inactiveBadge}
-            ${expiredBadge}
-          </div>
+    <article class="entry ${deal.isActive ? '' : 'inactive'}">
+      <div class="entry-main">
+        <div class="entry-kicker">${kickerParts.join('<span aria-hidden="true">/</span>')}</div>
+        <h3 class="entry-title">${escapeHtml(deal.title)}</h3>
+        ${deal.description ? `<p class="entry-description">${escapeHtml(deal.description)}</p>` : ''}
+        <div class="entry-foot">
+          <span>${idLabel}</span>
+          ${addedText ? `<span>Added ${addedText}</span>` : ''}
+          ${expiryHtml}
+          ${promoHtml}
         </div>
       </div>
-      ${deal.description ? `<p class="card-description">${escapeHtml(deal.description)}</p>` : ''}
-      ${detailsHtml}
-      <div class="card-footer">
-        <span class="card-meta">Added ${new Date(deal.createdAt).toLocaleDateString()}</span>
-        <div class="card-actions">
-          <button type="button" class="btn btn-ghost btn-sm" data-action="toggle-active" data-id="${deal.id}" data-active="${deal.isActive}">${toggleLabel}</button>
-          <button type="button" class="btn btn-ghost btn-sm" data-action="edit" data-id="${deal.id}">Edit</button>
-          <button type="button" class="${deleteBtnClass}" data-action="delete" data-id="${deal.id}">${deleteBtnText}</button>
+      <div class="entry-aside">
+        ${discountHtml}
+        <div class="entry-actions">
+          <button type="button" class="action-link" data-action="toggle-active" data-id="${deal.id}" data-active="${deal.isActive}">${toggleLabel}</button>
+          <button type="button" class="action-link" data-action="edit" data-id="${deal.id}">Edit</button>
+          <button type="button" class="${deleteClass}" data-action="delete" data-id="${deal.id}">${deleteText}</button>
         </div>
       </div>
     </article>
@@ -167,8 +184,8 @@ function updateStats(deals) {
 function updatePromoHint() {
   const isPromo = fieldType.value === 'promo';
   promoFieldLabel.classList.toggle('promo-required-hint', isPromo);
-  promoLabelText.textContent = isPromo ? 'Promo code (required)' : 'Promo code';
-  fieldPromo.placeholder = isPromo ? 'e.g. SAVE20' : 'Optional';
+  promoLabelText.textContent = isPromo ? 'Promo code *' : 'Promo code';
+  fieldPromo.placeholder = isPromo ? 'Required for promo' : 'Optional';
 }
 
 function syncActiveTab() {
@@ -185,10 +202,10 @@ function renderLookupCard(deal, statusLabel) {
   lookupResult.classList.remove('hidden');
   lookupResult.innerHTML = `
     <div class="lookup-result-head">
-      <span>Lookup result for ID #${deal.id} (${statusLabel})</span>
-      <button type="button" id="close-lookup" class="btn btn-ghost btn-sm">Close</button>
+      <span>Direct lookup &middot; #${String(deal.id).padStart(2, '0')} &middot; ${statusLabel}</span>
+      <button type="button" id="close-lookup" class="btn btn-text">Close</button>
     </div>
-    ${buildCardHtml(deal)}
+    ${buildEntryHtml(deal)}
   `;
 }
 
@@ -204,10 +221,10 @@ function clearPendingDelete() {
     clearTimeout(deleteTimer);
     deleteTimer = null;
   }
-  const activeButtons = document.querySelectorAll('button.btn-danger-confirm[data-action="delete"]');
+  const activeButtons = document.querySelectorAll('button.action-link-confirm[data-action="delete"]');
   for (const btn of activeButtons) {
     btn.textContent = 'Delete';
-    btn.className = 'btn btn-danger btn-sm';
+    btn.className = 'action-link action-link-danger';
   }
 }
 
@@ -238,20 +255,20 @@ async function loadDeals() {
     const data = await parseJsonSafe(res);
 
     if (!res.ok) {
-      dealsCount.textContent = '0 deals';
+      dealsCount.textContent = '0 entries';
       showBanner(`HTTP ${res.status}`, data?.error || 'Request failed', 'error');
       return;
     }
 
     updateStats(data);
-    dealsCount.textContent = `${data.length} ${data.length === 1 ? 'deal' : 'deals'}`;
+    dealsCount.textContent = `${data.length} ${data.length === 1 ? 'entry' : 'entries'}`;
 
     if (data.length === 0) {
-      dealsList.innerHTML = '<div class="empty-state">No deals match your filters.</div>';
+      dealsList.innerHTML = '<div class="empty-state">No dispatches match the current filters.</div>';
       return;
     }
 
-    dealsList.innerHTML = data.map(buildCardHtml).join('');
+    dealsList.innerHTML = data.map(buildEntryHtml).join('');
   } catch {
     dealsCount.textContent = 'Offline';
     showBanner('NETWORK', 'Could not reach the server. Check that it is running.', 'error');
@@ -289,8 +306,8 @@ function resetForm() {
   fieldDiscount.value = '0';
   fieldActive.checked = true;
   fieldVerified.checked = false;
-  formHeading.textContent = 'New Deal';
-  submitBtn.textContent = 'Publish Deal';
+  formHeading.textContent = 'Submit Dispatch';
+  submitBtn.textContent = 'Publish Dispatch';
   formModeBadge.classList.add('hidden');
   formPanel.classList.remove('editing');
   cancelEditBtn.classList.add('hidden');
@@ -320,7 +337,7 @@ async function startEdit(id) {
     fieldActive.checked = Boolean(data.isActive);
     fieldVerified.checked = Boolean(data.verified);
 
-    formHeading.textContent = `Edit Deal #${data.id}`;
+    formHeading.textContent = `Edit Entry #${String(data.id).padStart(2, '0')}`;
     submitBtn.textContent = 'Save Changes';
     formModeBadge.classList.remove('hidden');
     formPanel.classList.add('editing');
@@ -331,7 +348,7 @@ async function startEdit(id) {
     formPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     fieldTitle.focus();
   } catch {
-    showBanner('NETWORK', 'Could not reach the server to load this deal.', 'error');
+    showBanner('NETWORK', 'Could not reach the server to load this entry.', 'error');
   }
 }
 
@@ -350,14 +367,14 @@ async function toggleActive(id, currentlyActive) {
     }
 
     if (currentLookupId === id) {
-      renderLookupCard(data, '200 OK');
+      renderLookupCard(data, 'HTTP 200');
     }
     if (editingId === id) {
       fieldActive.checked = Boolean(data.isActive);
     }
 
     const stateWord = data.isActive ? 'activated' : 'paused';
-    showBanner('HTTP 200', `Deal #${id} ${stateWord}`, 'success');
+    showBanner('HTTP 200', `Entry #${id} ${stateWord}`, 'success');
     await loadDeals();
   } catch {
     showBanner('NETWORK', 'Could not reach the server to update status.', 'error');
@@ -383,10 +400,10 @@ async function deleteDeal(id) {
       clearLookupResult();
     }
 
-    showBanner('HTTP 204', `Deleted deal #${id}`, 'success');
+    showBanner('HTTP 204', `Removed entry #${id}`, 'success');
     await loadDeals();
   } catch {
-    showBanner('NETWORK', 'Could not reach the server to delete this deal.', 'error');
+    showBanner('NETWORK', 'Could not reach the server to delete this entry.', 'error');
   }
 }
 
@@ -397,7 +414,7 @@ async function copyPromoCode(button, code) {
     }
     await navigator.clipboard.writeText(code);
     button.classList.add('copied');
-    const hint = button.querySelector('.promo-copy-hint');
+    const hint = button.querySelector('.promo-stub-hint');
     if (hint) {
       hint.textContent = 'Copied';
     }
@@ -408,7 +425,7 @@ async function copyPromoCode(button, code) {
       }
     }, 1500);
   } catch {
-    showBanner('CLIPBOARD', `Copy failed. Promo code: ${code}`, 'error');
+    showBanner('CLIPBOARD', `Copy unavailable. Code: ${code}`, 'error');
   }
 }
 
@@ -440,20 +457,20 @@ dealForm.addEventListener('submit', async (event) => {
     }
 
     if (isEditing && currentLookupId === data.id) {
-      renderLookupCard(data, '200 OK');
+      renderLookupCard(data, 'HTTP 200');
     }
 
     const codeLabel = isEditing ? 'HTTP 200' : 'HTTP 201';
-    const message = isEditing ? `Updated deal #${data.id}` : `Created deal #${data.id}`;
+    const message = isEditing ? `Updated entry #${data.id}` : `Published entry #${data.id}`;
     resetForm();
     showBanner(codeLabel, message, 'success');
     await loadDeals();
   } catch {
-    showBanner('NETWORK', 'Could not reach the server. Your changes were not saved.', 'error');
+    showBanner('NETWORK', 'Could not reach the server. Changes were not saved.', 'error');
   } finally {
     isSubmitting = false;
     submitBtn.disabled = false;
-    submitBtn.textContent = editingId !== null ? 'Save Changes' : 'Publish Deal';
+    submitBtn.textContent = editingId !== null ? 'Save Changes' : 'Publish Dispatch';
   }
 });
 
@@ -531,7 +548,7 @@ lookupForm.addEventListener('submit', async (event) => {
     }
 
     hideBanner();
-    renderLookupCard(data, '200 OK');
+    renderLookupCard(data, 'HTTP 200');
   } catch {
     clearLookupResult();
     showBanner('NETWORK', 'Could not reach the server for lookup.', 'error');
@@ -540,7 +557,7 @@ lookupForm.addEventListener('submit', async (event) => {
   }
 });
 
-function handleCardClick(event) {
+function handleEntryClick(event) {
   if (event.target.id === 'close-lookup') {
     clearLookupResult();
     return;
@@ -570,20 +587,20 @@ function handleCardClick(event) {
       clearPendingDelete();
       pendingDeleteId = id;
       button.textContent = 'Confirm?';
-      button.className = 'btn btn-danger-confirm btn-sm';
+      button.className = 'action-link action-link-confirm';
       deleteTimer = setTimeout(() => {
         if (pendingDeleteId === id) {
           pendingDeleteId = null;
           button.textContent = 'Delete';
-          button.className = 'btn btn-danger btn-sm';
+          button.className = 'action-link action-link-danger';
         }
       }, 3000);
     }
   }
 }
 
-dealsList.addEventListener('click', handleCardClick);
-lookupResult.addEventListener('click', handleCardClick);
+dealsList.addEventListener('click', handleEntryClick);
+lookupResult.addEventListener('click', handleEntryClick);
 
 updatePromoHint();
 loadDeals();
