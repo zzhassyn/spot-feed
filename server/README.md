@@ -6,7 +6,7 @@
 
 **Team:**
 - Zhalynuly Zhassyn (`@zzhassyn`)
-- Rashidinov Dosymzhan (`@dosikkkkk`)
+- Rashadinov Dossymzhan (`@dosikkkkk`)
 - Dastan Abdashim (`@norkotikkz-ops`)
 
 ## 2. Setup and Run
